@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: The Gommitlint Action Authors
+#
+# SPDX-License-Identifier: CC0-1.0
+
+[detect]
+auto = true
+
+# links is excluded while pre-release: several link targets are not
+# published yet, so lychee lookups fail. The links stay in the tree.
+[verify]
+exclude_checks = ["links"]
+
+# The shell scripts indent with two spaces. Stated here so the result does
+# not depend on the bundled default of the Nanolinter version that runs it.
+[linters.shell-format.settings]
+"shfmt.indent" = 2

@@ -27,20 +27,11 @@ path = [
   ".actionlint.yaml",
   ".gitleaks.toml",
   ".mise.toml",
+  ".mise/locks/**",
   ".rumdl.toml",
+  "mise.lock",
   "scripts/ci/versions.env",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "The Gommitlint Action Authors"
 SPDX-License-Identifier = "CC0-1.0"
-
-# Code files - EUPL-1.2
-[[annotations]]
-path = [
-  "action.yml",
-  "justfile",
-  "scripts/**/*.sh",
-]
-precedence = "aggregate"
-SPDX-FileCopyrightText = "The Gommitlint Action Authors"
-SPDX-License-Identifier = "EUPL-1.2"

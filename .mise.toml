@@ -2,43 +2,53 @@
 #
 # SPDX-License-Identifier: CC0-1.0
 
-# Mise configuration for gommitlint-action development tools
-# Ensures reproducible development environment across all contributors
-# See: https://mise.jdx.dev/
-
 [settings]
-experimental = true  # Enable experimental features (required for ubi backend)
-paranoid = true      # Enable strict security checks and verification
-
-[env]
-# Proxy configuration - available during tool installation AND runtime
-HTTP_PROXY = "{{ get_env(name='HTTP_PROXY', default='') }}"
-HTTPS_PROXY = "{{ get_env(name='HTTPS_PROXY', default='') }}"
-NO_PROXY = "{{ get_env(name='NO_PROXY', default='') }}"
-http_proxy = "{{ get_env(name='http_proxy', default='') }}"
-https_proxy = "{{ get_env(name='https_proxy', default='') }}"
-no_proxy = "{{ get_env(name='no_proxy', default='') }}"
-PIP_INDEX_URL = "{{ get_env(name='PIP_INDEX_URL', default='') }}"
+# Supply-chain quarantine: refuse tool releases younger than 7 days.
+minimum_release_age = "7d"
+# Own releases are exempt.
+minimum_release_age_excludes = [
+  "forgejo:itiquette/gommitlint",
+  "forgejo:itiquette/nanolinter",
+]
+# mise.lock records each tool's URL and checksum, and installs verify them.
+# Locked mode stays off, so a platform or tool without an entry still installs.
+lockfile = true
 
 [tools]
-# Build and task automation
-"aqua:casey/just" = "1.46.0"
+# Recipe runner
+just = "1.59.0"
 
-# Release and signing tools
-"aqua:sigstore/cosign" = "3.0.5"
-"aqua:git-chglog/git-chglog" = "0.15.4"
-"aqua:in-toto/witness" = "0.10.2"
-
-# Security scanning
-"aqua:ossf/scorecard" = "5.4.0"
-"aqua:zricethezav/gitleaks" = "8.30.0"
-
-# Linters and formatters
-"aqua:rhysd/actionlint" = "1.7.11"
+# Lint plan (`just lint`, nanolinter.toml)
+"aqua:rhysd/actionlint" = "1.7.12"
+"aqua:zricethezav/gitleaks" = "8.30.1"
+# IaC scanner; the github backend takes the prebuilt release archive.
+"github:Checkmarx/kics" = "2.1.20"
+"aqua:lycheeverse/lychee" = "0.24.2"
+# Linux-only release archives; on macOS, use Nanolinter's native source build.
+"forgejo:itiquette/nanolinter" = { version = "0.94.13", os = ["linux"], api_url = "https://codefloe.com/api/v1" }
+# SAST scanner (Semgrep-compatible fork).
+"aqua:opengrep/opengrep" = "1.33.1"
+"aqua:rvben/rumdl" = "0.3.3"
+"aqua:ossf/scorecard" = "5.6.0"
+"aqua:mvdan/sh" = "3.14.1"
 "aqua:koalaman/shellcheck" = "0.11.0"
-"aqua:mvdan/sh" = "3.13.0"
+"aqua:tamasfe/taplo" = "0.10.0"
+"aqua:crate-ci/typos" = "1.52.2"
 "aqua:google/yamlfmt" = "0.21.0"
-"github:rvben/rumdl" = "0.1.44"
 
-# License compliance
-"pipx:reuse" = "6.2.0"
+# Release and signing
+"aqua:sigstore/cosign" = "3.1.4"
+"aqua:git-chglog/git-chglog" = "0.15.4"
+
+# Python tooling: uv installs the pipx: tools (uvx); locked-mode CI requires uv
+# as the installer.
+uv = "0.13.7"
+"pipx:reuse" = { version = "6.3.0", uvx = "true", extras = "charset-normalizer" }
+
+[tools."forgejo:itiquette/gommitlint"]
+version = "0.94.3"
+api_url = "https://codefloe.com/api/v1"
+# Refuse a different OS's fallback asset where no native archive is published.
+[tools."forgejo:itiquette/gommitlint".platforms]
+macos-x64 = { asset_pattern = "gommitlint-*-darwin-x86_64.tar.gz" }
+windows-x64 = { asset_pattern = "gommitlint-*-windows-x86_64.zip" }

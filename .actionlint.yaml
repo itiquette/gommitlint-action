@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: CC0-1.0
 # Actionlint configuration for Forgejo Actions
-# Custom runner label for self-hosted Forgejo runner on Codeberg
+# Custom runner label for a self-hosted Forgejo runner
 # One runner cross-compiles for all target OS/architectures
 self-hosted-runner:
   labels:

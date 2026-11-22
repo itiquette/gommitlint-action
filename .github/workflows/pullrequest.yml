@@ -51,7 +51,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.local/share/mise
-          key: mise-${{ runner.os }}-${{ hashFiles('.mise.toml') }}
+          key: mise-${{ runner.os }}-${{ hashFiles('.mise.toml', 'mise.lock') }}
           restore-keys: |
             mise-${{ runner.os }}-
 
@@ -62,7 +62,7 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           mise trust
-          mise install
+          mise install --locked
 
       - name: Scan for secrets
         run: |
@@ -90,7 +90,7 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.local/share/mise
-          key: mise-${{ runner.os }}-${{ hashFiles('.mise.toml') }}
+          key: mise-${{ runner.os }}-${{ hashFiles('.mise.toml', 'mise.lock') }}
           restore-keys: |
             mise-${{ runner.os }}-
 
@@ -101,7 +101,7 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           mise trust
-          mise install
+          mise install --locked
 
       - name: Run scorecard (local mode)
         run: |
@@ -116,26 +116,30 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Cache mise
         id: cache-mise
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: $HOME/.local/bin/mise
-          key: mise-${{ runner.os }}-${{ hashFiles('scripts/ci/versions.env') }}
+          path: ~/.local/bin/mise
+          key: mise-bin-${{ runner.os }}-${{ hashFiles('scripts/ci/versions.env') }}
 
       - name: Install mise
         if: steps.cache-mise.outputs.cache-hit != 'true'
-        run: |
-          ./scripts/ci/install-tool.sh mise
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        run: ./scripts/ci/install-tool.sh mise
+
+      - name: Publish mise PATH
+        run: echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Cache mise tools
         id: cache-mise-tools
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.local/share/mise
-          key: mise-${{ runner.os }}-${{ hashFiles('.mise.toml') }}
+          key: mise-${{ runner.os }}-${{ hashFiles('.mise.toml', 'mise.lock') }}
           restore-keys: |
             mise-${{ runner.os }}-
 
@@ -145,7 +149,7 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           mise trust
-          mise install
+          mise install --locked
 
       - name: Run linters
         env:
@@ -154,3 +158,9 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           eval "$(mise activate bash)"
           just lint
+
+      - name: Run offline installer tests
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          eval "$(mise activate bash)"
+          just test
