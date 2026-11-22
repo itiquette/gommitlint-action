@@ -48,50 +48,13 @@
   ],
   "regexManagers": [
     {
-      "fileMatch": ["^scripts/ci/versions\\.env$"],
-      "matchStrings": ["JUST_VERSION=\"(?<currentValue>[^\"]+)\""],
-      "depNameTemplate": "casey/just",
-      "datasourceTemplate": "github-releases"
-    },
-    {
-      "fileMatch": ["^scripts/ci/versions\\.env$"],
-      "matchStrings": ["SCORECARD_VERSION=\"(?<currentValue>[^\"]+)\""],
-      "depNameTemplate": "ossf/scorecard",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
+      "fileMatch": ["^action\\.yml$"],
+      "matchStrings": ["# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) registryUrl=(?<registryUrl>\\S+)\\s+GOMMITLINT_VERSION: \"(?<currentValue>[^\"]+)\""]
     },
     {
       "fileMatch": ["^scripts/ci/versions\\.env$"],
       "matchStrings": ["MISE_VERSION=\"(?<currentValue>[^\"]+)\""],
       "depNameTemplate": "jdx/mise",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    },
-    {
-      "fileMatch": ["^scripts/ci/versions\\.env$"],
-      "matchStrings": ["WITNESS_VERSION=\"(?<currentValue>[^\"]+)\""],
-      "depNameTemplate": "in-toto/witness",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    },
-    {
-      "fileMatch": ["^scripts/ci/versions\\.env$"],
-      "matchStrings": ["COSIGN_VERSION=\"(?<currentValue>[^\"]+)\""],
-      "depNameTemplate": "sigstore/cosign",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    },
-    {
-      "fileMatch": ["^scripts/ci/versions\\.env$"],
-      "matchStrings": ["GIT_CHGLOG_VERSION=\"(?<currentValue>[^\"]+)\""],
-      "depNameTemplate": "git-chglog/git-chglog",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    },
-    {
-      "fileMatch": ["^scripts/ci/versions\\.env$"],
-      "matchStrings": ["GITLEAKS_VERSION=\"(?<currentValue>[^\"]+)\""],
-      "depNameTemplate": "zricethezav/gitleaks",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v(?<version>.*)$"
     }
@@ -205,13 +168,6 @@
         "/^golang.org/x//"
       ],
       "groupName": "golang standard library"
-    },
-    {
-      "description": "Group codeberg.org dependencies",
-      "matchPackageNames": [
-        "/^codeberg.org//"
-      ],
-      "groupName": "codeberg dependencies"
     },
     {
       "description": "Group koanf dependencies",
