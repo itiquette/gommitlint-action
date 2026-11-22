@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: The Gommitlint Action Authors
-# SPDX-License-Identifier: EUPL-1.2
+# SPDX-License-Identifier: CC0-1.0
 #
 # Commit CHANGELOG.md to main branch and move tag to include it.
 # Uses SSH for both commit signing and pushing.
