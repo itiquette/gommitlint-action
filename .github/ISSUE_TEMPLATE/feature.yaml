@@ -13,7 +13,7 @@ body:
         Headers with * are mandatory.
 
         Note: For features related to commit validation rules, please file an issue
-        in the main [gommitlint repository](https://codeberg.org/itiquette/gommitlint/issues).
+        in the main [gommitlint repository](https://codefloe.com/itiquette/gommitlint/issues).
   - type: textarea
     id: problem
     attributes:

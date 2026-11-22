@@ -80,7 +80,7 @@ Types: feat, fix, docs, chore, refactor, test
 
 ### Development Guidelines
 
-This action is a thin wrapper around [gommitlint](https://codeberg.org/itiquette/gommitlint). For development setup and testing guidance, see the [gommitlint CONTRIBUTING guide](https://codeberg.org/itiquette/gommitlint/src/branch/main/CONTRIBUTING.md).
+This action is a thin wrapper around [gommitlint](https://codefloe.com/itiquette/gommitlint). For development setup and testing guidance, see the [gommitlint CONTRIBUTING guide](https://codefloe.com/itiquette/gommitlint/src/branch/main/CONTRIBUTING.md).
 
 ## Reporting security issues
 
