@@ -1,9 +1,9 @@
 # SPDX-FileCopyrightText: The Gommitlint Action Authors
 #
-# SPDX-License-Identifier: EUPL-1.2
+# SPDX-License-Identifier: CC0-1.0
 
 name: 'gommitlint-action'
-description: 'Validate git commit messages against commit rules'
+description: 'Validate git commit messages with gommitlint'
 author: 'Itiquette'
 
 branding:
@@ -30,9 +30,12 @@ inputs:
     description: 'Exclude specific rules from validation (comma-separated, e.g., cryptosignature)'
     required: false
   format:
-    description: 'Output format: text, json, forgejo, github, gitlab'
+    description: 'Output format passed to gommitlint: text, plain, json, sarif, forgejo, github, gitlab, table'
     required: false
     default: 'github'
+  report-file:
+    description: 'Write the validation report to this file instead of stdout'
+    required: false
   verbose:
     description: 'Increase output verbosity for debugging'
     required: false
@@ -41,96 +44,64 @@ inputs:
     description: 'Log level: error, warn, info, debug, trace'
     required: false
   skip-verification:
-    description: 'Skip checksum verification of downloaded binary (not recommended)'
+    description: 'Disable the release-signature and checksum verification for diagnostics'
     required: false
     default: 'false'
-  no-ci-detect:
-    description: 'Disable automatic CI environment detection'
+  ci-detect:
+    description: 'Read the CI environment for the pull-request base branch when no target input is set'
     required: false
-    default: 'false'
+    default: 'true'
 
 runs:
   using: 'composite'
   steps:
-    - name: Install gommitlint
+    - name: Check inputs
       shell: bash
       env:
-        # renovate: datasource=gitea-releases depName=itiquette/gommitlint registryUrl=https://codeberg.org
-        GOMMITLINT_VERSION: "v0.9.10"
+        INPUT_BASE_BRANCH: ${{ inputs.base-branch }}
+        INPUT_RANGE: ${{ inputs.range }}
+        INPUT_COUNT: ${{ inputs.count }}
+        INPUT_VERBOSE: ${{ inputs.verbose }}
+        INPUT_CI_DETECT: ${{ inputs.ci-detect }}
+        INPUT_SKIP_VERIFICATION: ${{ inputs.skip-verification }}
+      run: |
+        set -euo pipefail
+        source "${GITHUB_ACTION_PATH}/scripts/validation-args.sh"
+        validate_action_inputs
+
+    - name: Install gommitlint
+      id: install
+      shell: bash
+      env:
+        # renovate: datasource=gitea-releases depName=itiquette/gommitlint registryUrl=https://codefloe.com
+        GOMMITLINT_VERSION: "v0.94.3"
         SKIP_VERIFICATION: ${{ inputs.skip-verification }}
       run: |
         set -euo pipefail
-
-        OS=$(uname -s | tr '[:upper:]' '[:lower:]')
-        ARCH=$(uname -m)
-        case "$ARCH" in aarch64) ARCH="arm64";; esac
-
-        VERSION_NUM="${GOMMITLINT_VERSION#v}"
-        BINARY_NAME="gommitlint-${VERSION_NUM}-${OS}-${ARCH}.tar.gz"
-        CHECKSUMS_NAME="gommitlint_${VERSION_NUM}_checksums.txt"
-        BASE_URL="https://codeberg.org/itiquette/gommitlint/releases/download/${GOMMITLINT_VERSION}"
-
-        echo "Downloading gommitlint ${GOMMITLINT_VERSION} for ${OS}/${ARCH}..."
-
-        # Download binary archive
-        curl -sSfL "${BASE_URL}/${BINARY_NAME}" -o "${BINARY_NAME}"
-
-        # Verify checksum unless explicitly skipped
-        if [[ "${SKIP_VERIFICATION}" != "true" ]]; then
-          echo "Verifying checksum..."
-          curl -sSfL "${BASE_URL}/${CHECKSUMS_NAME}" -o "${CHECKSUMS_NAME}"
-
-          # Extract expected checksum for our binary
-          EXPECTED_CHECKSUM=$(awk -v name="${BINARY_NAME}" '$2 == name {print $1}' "${CHECKSUMS_NAME}")
-
-          if [[ -z "${EXPECTED_CHECKSUM}" ]]; then
-            echo "ERROR: Could not find checksum for ${BINARY_NAME} in ${CHECKSUMS_NAME}"
-            echo "Available checksums:"
-            cat "${CHECKSUMS_NAME}"
-            exit 1
-          fi
-
-          # Calculate actual checksum
-          ACTUAL_CHECKSUM=$(sha256sum "${BINARY_NAME}" | awk '{print $1}')
-
-          if [[ "${EXPECTED_CHECKSUM}" != "${ACTUAL_CHECKSUM}" ]]; then
-            echo "ERROR: Checksum verification failed!"
-            echo "Expected: ${EXPECTED_CHECKSUM}"
-            echo "Actual:   ${ACTUAL_CHECKSUM}"
-            echo ""
-            echo "This could indicate a corrupted download or supply chain attack."
-            echo "If you trust the source, you can skip verification with: skip-verification: 'true'"
-            exit 1
-          fi
-
-          echo "Checksum verified successfully"
-          rm -f "${CHECKSUMS_NAME}"
-        else
-          echo "WARNING: Skipping checksum verification (not recommended)"
-        fi
-
-        # Extract and setup binary
-        tar xzf "${BINARY_NAME}"
-        EXTRACT_DIR="gommitlint-${VERSION_NUM}-${OS}-${ARCH}"
-        mv "${EXTRACT_DIR}/gommitlint" ./gommitlint
-        chmod +x gommitlint
-        rm -rf "${BINARY_NAME}" "${EXTRACT_DIR}"
-
-        echo "gommitlint ${GOMMITLINT_VERSION} installed successfully"
+        # A private directory per invocation lets a job use the action twice.
+        install_dir=$(mktemp -d "${RUNNER_TEMP}/gommitlint-run.XXXXXXXX")
+        RUNNER_TEMP="$install_dir" bash "${GITHUB_ACTION_PATH}/scripts/install-gommitlint.sh"
+        printf 'dir=%s\n' "$install_dir" >>"$GITHUB_OUTPUT"
 
     - name: Validate commits
       shell: bash
+      env:
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_BASE_BRANCH: ${{ inputs.base-branch }}
+        INPUT_RANGE: ${{ inputs.range }}
+        INPUT_COUNT: ${{ inputs.count }}
+        INPUT_RULES: ${{ inputs.rules }}
+        INPUT_EXCLUDE_RULES: ${{ inputs.exclude-rules }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_REPORT_FILE: ${{ inputs.report-file }}
+        INPUT_VERBOSE: ${{ inputs.verbose }}
+        INPUT_LOG_LEVEL: ${{ inputs.log-level }}
+        INPUT_CI_DETECT: ${{ inputs.ci-detect }}
+        GOMMITLINT_DIR: ${{ steps.install.outputs.dir }}
       run: |
-        ARGS="validate"
-        [[ -n "${{ inputs.config }}" ]] && ARGS="$ARGS --gommitconfig ${{ inputs.config }}"
-        [[ -n "${{ inputs.base-branch }}" ]] && ARGS="$ARGS --base-branch ${{ inputs.base-branch }}"
-        [[ -n "${{ inputs.range }}" ]] && ARGS="$ARGS --range ${{ inputs.range }}"
-        [[ -n "${{ inputs.count }}" ]] && ARGS="$ARGS --count ${{ inputs.count }}"
-        [[ -n "${{ inputs.rules }}" ]] && ARGS="$ARGS --rule ${{ inputs.rules }}"
-        [[ -n "${{ inputs.exclude-rules }}" ]] && ARGS="$ARGS --exclude-rule ${{ inputs.exclude-rules }}"
-        [[ -n "${{ inputs.format }}" ]] && ARGS="$ARGS --format ${{ inputs.format }}"
-        [[ "${{ inputs.verbose }}" == "true" ]] && ARGS="$ARGS --verbose"
-        [[ -n "${{ inputs.log-level }}" ]] && ARGS="$ARGS --log-level ${{ inputs.log-level }}"
-        [[ "${{ inputs.no-ci-detect }}" == "true" ]] && ARGS="$ARGS --no-ci-detect"
+        set -euo pipefail
 
-        ./gommitlint $ARGS
+        source "${GITHUB_ACTION_PATH}/scripts/validation-args.sh"
+        build_validation_args
+
+        "${GOMMITLINT_DIR}/gommitlint" "${ARGS[@]}"
